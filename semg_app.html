@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MyoSense Pro — sEMG 智慧肌電訓練系統</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #0B0C0E;
+      --bronze-dark: #2C231D;
+      --bronze-mid: #4A3B31;
+      --bronze-light: #8C7362;
+      --gold-warm: #D4A373;
+      --emerald-safe: #10B981;
+      --amber-warn: #F59E0B;
+      --coral-danger: #EF4444;
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: #07080A;
+      color: #F8FAFC;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* 手機外框與內部漸層光影（呼應簡報深棕暖色調與古銅光澤） */
+    .phone-chassis {
+      background: linear-gradient(145deg, #3A2E26 0%, #1C1714 45%, #2D231C 100%);
+      box-shadow:
+        0 30px 70px -15px rgba(0, 0, 0, 0.85),
+        0 0 0 1px rgba(212, 163, 115, 0.25),
+        inset 0 0 12px rgba(255, 255, 255, 0.08);
+    }
+
+    .phone-screen {
+      background:
+        radial-gradient(circle at 85% 12%, rgba(140, 115, 98, 0.28) 0%, transparent 48%),
+        radial-gradient(circle at 15% 45%, rgba(74, 59, 49, 0.35) 0%, transparent 55%),
+        radial-gradient(circle at 80% 85%, rgba(44, 35, 29, 0.55) 0%, transparent 50%),
+        #0D0C0B;
+    }
+
+    /* 玻璃擬態卡片 */
+    .glass-card {
+      background: rgba(32, 26, 22, 0.68);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(212, 163, 115, 0.16);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .glass-card-subtle {
+      background: rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    /* 警告與危險呼吸動畫 */
+    @keyframes pulse-amber {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.35); border-color: rgba(245, 158, 11, 0.65); }
+      50% { box-shadow: 0 0 18px 2px rgba(245, 158, 11, 0.2); border-color: rgba(245, 158, 11, 0.95); }
+    }
+
+    @keyframes pulse-danger {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); border-color: rgba(239, 68, 68, 0.75); }
+      50% { box-shadow: 0 0 24px 4px rgba(239, 68, 68, 0.3); border-color: rgba(239, 68, 68, 1); }
+    }
+
+    @keyframes vibrate-phone {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-2px); }
+      40% { transform: translateX(2px); }
+      60% { transform: translateX(-2px); }
+      80% { transform: translateX(2px); }
+    }
+
+    .animate-amber-glow {
+      animation: pulse-amber 2.2s infinite ease-in-out;
+    }
+
+    .animate-danger-glow {
+      animation: pulse-danger 1.4s infinite ease-in-out;
+    }
+
+    .animate-vibrate {
+      animation: vibrate-phone 0.35s ease-in-out infinite;
+    }
+
+    /* 隱藏捲軸但保留滾動功能 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* 聲波紋動畫 */
+    @keyframes sound-wave {
+      0%, 100% { height: 4px; }
+      50% { height: 14px; }
+    }
+    .wave-bar:nth-child(1) { animation: sound-wave 0.8s infinite ease-in-out 0.0s; }
+    .wave-bar:nth-child(2) { animation: sound-wave 0.8s infinite ease-in-out 0.2s; }
+    .wave-bar:nth-child(3) { animation: sound-wave 0.8s infinite ease-in-out 0.4s; }
+    .wave-bar:nth-child(4) { animation: sound-wave 0.8s infinite ease-in-out 0.1s; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start py-4 px-3 sm:py-8">
+
+  <!-- 簡報演示控制列（Scenario Simulator Bar） -->
+  <div class="w-full max-w-2xl mb-5 glass-card rounded-2xl p-3.5 sm:p-4">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex h-2.5 w-2.5 rounded-full bg-[#D4A373]"></span>
+        <span class="text-xs sm:text-sm font-semibold tracking-wide text-[#E7D8C9]">簡報情境即時模擬器（點擊切換測試狀態）</span>
+      </div>
+      <span class="text-[11px] text-[#A8988A]">臥推情境 Demo · 互動式原型</span>
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <button onclick="setScenario('normal')" id="btn-scen-normal"
+        class="scen-btn px-3 py-2 rounded-xl text-xs font-semibold transition-all border text-left flex flex-col gap-0.5 bg-emerald-500/20 border-emerald-400/60 text-emerald-200">
+        <span>狀態 A：標準發力</span>
+        <span class="text-[10px] opacity-80 font-normal">胸 80% / 肩 20%</span>
+      </button>
+
+      <button onclick="setScenario('compensation')" id="btn-scen-compensation"
+        class="scen-btn px-3 py-2 rounded-xl text-xs font-semibold transition-all border text-left flex flex-col gap-0.5 bg-white/5 border-white/10 text-stone-300 hover:bg-white/10">
+        <span>狀態 B：右肩代償</span>
+        <span class="text-[10px] opacity-80 font-normal">胸 45% / 肩 55%</span>
+      </button>
+
+      <button onclick="setScenario('fatigue')" id="btn-scen-fatigue"
+        class="scen-btn px-3 py-2 rounded-xl text-xs font-semibold transition-all border text-left flex flex-col gap-0.5 bg-white/5 border-white/10 text-stone-300 hover:bg-white/10">
+        <span>狀態 C：80% 疲勞警戒</span>
+        <span class="text-[10px] opacity-80 font-normal">指數 84% · 震動語音</span>
+      </button>
+
+      <button onclick="setScenario('disconnected')" id="btn-scen-disconnected"
+        class="scen-btn px-3 py-2 rounded-xl text-xs font-semibold transition-all border text-left flex flex-col gap-0.5 bg-white/5 border-white/10 text-stone-300 hover:bg-white/10">
+        <span>狀態 D：訊號中斷</span>
+        <span class="text-[10px] opacity-80 font-normal">BLE 斷線 / 貼片脫落</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- iPhone 手機外框主體 -->
+  <div id="phone-frame" class="phone-chassis relative w-full max-w-[396px] rounded-[52px] p-[11px] transition-transform">
+    <!-- 側邊硬體按鍵裝飾 -->
+    <div class="hidden sm:block absolute -left-[3px] top-28 w-[3px] h-8 bg-[#5C493D] rounded-l"></div>
+    <div class="hidden sm:block absolute -left-[3px] top-40 w-[3px] h-14 bg-[#5C493D] rounded-l"></div>
+    <div class="hidden sm:block absolute -left-[3px] top-56 w-[3px] h-14 bg-[#5C493D] rounded-l"></div>
+    <div class="hidden sm:block absolute -right-[3px] top-44 w-[3px] h-20 bg-[#5C493D] rounded-r"></div>
+
+    <!-- 手機內螢幕 -->
+    <div class="phone-screen relative w-full h-[812px] rounded-[42px] overflow-hidden flex flex-col justify-between border border-white/10">
+
+      <!-- 1. iPhone 狀態列與動態島 (Dynamic Island) -->
+      <div class="pt-3 px-6 pb-2 flex items-center justify-between text-xs font-semibold text-stone-100 select-none z-20">
+        <span class="tracking-tight">9:41</span>
+
+        <!-- 動態島：顯示即時 AI / 震動語音狀態 -->
+        <div id="dynamic-island" class="h-7 px-3.5 bg-black rounded-full flex items-center justify-center gap-2 border border-white/10 shadow-inner transition-all duration-300">
+          <span id="di-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="di-text" class="text-[10px] font-medium text-stone-200 tracking-wide">sEMG 雙通道監控中</span>
+        </div>
+
+        <!-- 訊號、Wi-Fi、電量 -->
+        <div class="flex items-center gap-1.5 text-stone-200">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="2" y="14" width="3" height="6" rx="1"/>
+            <rect x="7" y="11" width="3" height="9" rx="1"/>
+            <rect x="12" y="7" width="3" height="13" rx="1"/>
+            <rect x="17" y="3" width="3" height="17" rx="1"/>
+          </svg>
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/>
+          </svg>
+          <div class="w-5 h-2.5 border border-stone-300 rounded-[3px] p-[1px] flex items-center">
+            <div class="w-full h-full bg-stone-100 rounded-[1px]"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 主內容滾動區 -->
+      <div class="flex-1 overflow-y-auto no-scrollbar px-4 pb-24 pt-1 space-y-3">
+
+        <!-- ==================== TAB 1: 訓練監控主畫面 ==================== -->
+        <div id="tab-training" class="space-y-3">
+
+          <!-- 頁首 (Header)：動作名稱、組數、時間、BLE 貼片連線狀態 -->
+          <div class="glass-card rounded-2xl p-3.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[11px] font-medium uppercase tracking-wider text-[#D4A373]">上肢推舉訓練</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-stone-300">已建立個人基準</span>
+                </div>
+                <h1 class="text-lg font-bold text-white tracking-tight mt-0.5 flex items-center gap-1.5">
+                  槓鈴臥推
+                  <span class="text-xs font-normal text-stone-400">Bench Press</span>
+                </h1>
+              </div>
+
+              <!-- BLE 連線狀態指示膠囊 -->
+              <button onclick="toggleConnectionDemo()" id="ble-badge"
+                class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[11px] font-medium transition-all active:scale-95">
+                <span id="ble-ping" class="relative flex h-2 w-2">
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+                </span>
+                <span id="ble-status-text">BLE 已連線</span>
+              </button>
+            </div>
+
+            <!-- 組數與計時器列 -->
+            <div class="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div>
+                  <span class="text-[10px] text-stone-400 block">目前組數</span>
+                  <span class="text-sm font-bold text-white">第 <span class="text-[#D4A373] text-base">3</span> / 4 組</span>
+                </div>
+                <div class="h-6 w-[1px] bg-white/10"></div>
+                <div>
+                  <span class="text-[10px] text-stone-400 block">本組時間</span>
+                  <span id="workout-timer" class="text-sm font-bold font-mono text-white">00:42</span>
+                </div>
+              </div>
+
+              <div class="text-right">
+                <span class="text-[10px] text-stone-400 block">雙通道訊號</span>
+                <span id="channel-quality" class="text-xs font-semibold text-emerald-400">CH1 胸 · CH2 右肩 正常</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 訊號中斷明確警示橫幅（預設隱藏，狀態 D 時顯示） -->
+          <div id="disconnect-banner" class="hidden rounded-2xl p-3.5 bg-red-950/85 border border-red-500/80 shadow-lg animate-danger-glow">
+            <div class="flex items-start gap-2.5">
+              <div class="p-2 rounded-xl bg-red-500/20 text-red-400 shrink-0 mt-0.5">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+                </svg>
+              </div>
+              <div class="flex-1">
+                <h3 class="text-xs font-bold text-red-200">貼片訊號中斷 · 暫停 AI 分析</h3>
+                <p class="text-[11px] text-red-100/90 mt-0.5 leading-relaxed">
+                  請檢查手機藍牙（BLE）連線，或重新確認<strong>胸大肌 / 右前三角肌</strong>貼片是否因流汗鬆脫。
+                </p>
+                <button onclick="setScenario('normal')" class="mt-2 px-3 py-1 rounded-lg bg-red-500 text-white text-[11px] font-semibold hover:bg-red-400 transition">
+                  重新配對並恢復監控
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 1. 肌群出力比較區 (Muscle Activation Comparison) -->
+          <div class="glass-card rounded-2xl p-3.5">
+            <div class="flex items-center justify-between mb-2.5">
+              <div>
+                <h2 class="text-xs font-bold text-stone-100 tracking-wide">肌群即時出力比例</h2>
+                <p class="text-[10px] text-stone-400">依個人校正基準及 SVM/RF 模型動態比對</p>
+              </div>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#D4A373]/15 text-[#D4A373] border border-[#D4A373]/30">
+                基準比 80% : 20%
+              </span>
+            </div>
+
+            <!-- 並列顯示目標肌群與協同肌群 -->
+            <div class="grid grid-cols-2 gap-2.5 mb-3">
+              <!-- 目標肌群：胸大肌 -->
+              <div id="card-pectoralis" class="rounded-xl p-2.5 bg-black/30 border border-emerald-500/30 transition-all">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] font-medium text-emerald-400">目標肌群 (CH1)</span>
+                  <span id="pec-delta" class="text-[10px] text-emerald-300 font-semibold">符合基準</span>
+                </div>
+                <div class="text-xs font-bold text-stone-100 mt-0.5">胸大肌</div>
+                <div class="mt-1.5 flex items-baseline justify-between">
+                  <span id="pec-value" class="text-2xl font-extrabold text-emerald-400 tracking-tight">80<span class="text-xs font-semibold ml-0.5">%</span></span>
+                  <span class="text-[10px] text-stone-400">基準 80%</span>
+                </div>
+              </div>
+
+              <!-- 協同肌群：右前三角肌 -->
+              <div id="card-deltoid" class="rounded-xl p-2.5 bg-black/30 border border-white/10 transition-all">
+                <div class="flex items-center justify-between">
+                  <span id="deltoid-tag" class="text-[10px] font-medium text-[#D4A373]">協同肌群 (CH2)</span>
+                  <span id="deltoid-delta" class="text-[10px] text-stone-300 font-semibold">正常輔助</span>
+                </div>
+                <div class="text-xs font-bold text-stone-100 mt-0.5">右前三角肌</div>
+                <div class="mt-1.5 flex items-baseline justify-between">
+                  <span id="deltoid-value" class="text-2xl font-extrabold text-[#D4A373] tracking-tight">20<span class="text-xs font-semibold ml-0.5">%</span></span>
+                  <span class="text-[10px] text-stone-400">基準 20%</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 雙向比例對比進度條（含個人基準標記線） -->
+            <div class="relative pt-1">
+              <div class="flex justify-between text-[10px] text-stone-400 mb-1">
+                <span>胸大肌主導</span>
+                <span class="text-[#D4A373]">▼ 個人校正基準線 (80/20)</span>
+                <span>前三角代償</span>
+              </div>
+              <div class="h-3 w-full rounded-full bg-stone-800 overflow-hidden flex p-0.5 border border-white/10 relative">
+                <div id="bar-pec" class="h-full bg-gradient-to-r from-emerald-600 to-emerald-400 rounded-l-full transition-all duration-500" style="width: 80%"></div>
+                <div id="bar-deltoid" class="h-full bg-gradient-to-r from-[#D4A373] to-amber-500 rounded-r-full transition-all duration-500" style="width: 20%"></div>
+              </div>
+              <!-- 80% 基準刻度線 -->
+              <div class="absolute bottom-0 left-[80%] -translate-x-1/2 w-[2px] h-4 bg-white shadow"></div>
+            </div>
+
+            <!-- 即時 sEMG 波形動態微縮畫布 -->
+            <div class="mt-3 pt-2 border-t border-white/5 flex items-center justify-between gap-2">
+              <span class="text-[10px] text-stone-400 shrink-0">即時 sEMG 波封 (RMS)</span>
+              <canvas id="emg-wave-canvas" class="w-full h-7 rounded bg-black/25"></canvas>
+            </div>
+          </div>
+
+          <!-- 2. AI 代償提示區 (AI Compensation Alert) -->
+          <div id="compensation-card" class="glass-card rounded-2xl p-3.5 border border-emerald-500/30 transition-all duration-300">
+            <div class="flex items-start gap-2.5">
+              <div id="comp-icon-box" class="p-2 rounded-xl bg-emerald-500/15 text-emerald-400 shrink-0">
+                <svg id="comp-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-1">
+                  <span id="comp-badge" class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">AI 動作分類 · 正常</span>
+                  <span class="text-[10px] text-stone-400">SVM / 隨機森林</span>
+                </div>
+                <h3 id="comp-title" class="text-sm font-bold text-white mt-0.5">發力穩定，符合個人校正基準</h3>
+                <p id="comp-advice" class="text-xs text-stone-300 mt-1 leading-relaxed">
+                  目前胸大肌主導發力良好，維持肩胛骨穩定下沉即可。
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. 疲勞指數區 (Fatigue Index 0–100% + 80% 警戒線) -->
+          <div id="fatigue-card" class="glass-card rounded-2xl p-3.5 transition-all duration-300">
+            <div class="flex items-center justify-between mb-1.5">
+              <div>
+                <h2 class="text-xs font-bold text-stone-100">局部肌肉疲勞指數</h2>
+                <p class="text-[10px] text-stone-400">綜合 RMS 振幅上升與 MDF 中位頻率下降</p>
+              </div>
+              <div class="text-right">
+                <span id="fatigue-value" class="text-2xl font-extrabold text-emerald-400">42<span class="text-xs font-semibold ml-0.5">%</span></span>
+              </div>
+            </div>
+
+            <!-- 0-100% 疲勞進度條與 80% 警戒線 -->
+            <div class="relative my-2">
+              <div class="h-3.5 w-full rounded-full bg-stone-800/90 p-0.5 border border-white/10 overflow-hidden">
+                <div id="fatigue-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-500 via-[#D4A373] to-amber-500 transition-all duration-500" style="width: 42%"></div>
+              </div>
+              <!-- 80% 警戒標記 -->
+              <div class="absolute -top-1 left-[80%] -translate-x-1/2 flex flex-col items-center">
+                <div class="w-[2px] h-5 bg-red-500 shadow-[0_0_6px_#EF4444]"></div>
+                <span class="text-[9px] font-bold text-red-400 mt-0.5 whitespace-nowrap">80% 警戒線</span>
+              </div>
+            </div>
+
+            <!-- 生理訊號副指標與警戒行動提示 -->
+            <div class="mt-4 pt-2 border-t border-white/10 flex items-center justify-between text-[11px]">
+              <div class="flex items-center gap-3">
+                <span class="text-stone-300">RMS 振幅：<strong id="rms-trend" class="text-emerald-400">+12% 平穩</strong></span>
+                <span class="text-stone-300">MDF 頻率：<strong id="mdf-trend" class="text-emerald-400">-4% 正常</strong></span>
+              </div>
+            </div>
+
+            <!-- 達 80% 警戒時顯示的行動指令框 -->
+            <div id="fatigue-alert-box" class="hidden mt-2.5 p-2.5 rounded-xl bg-red-500/20 border border-red-500/60">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-red-200">⚠️ 達 80% 警戒值：停止本組並休息</span>
+                <!-- 語音與震動啟動指示 -->
+                <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-red-500/30 text-[10px] text-red-100 font-semibold">
+                  <span>震動+語音</span>
+                  <div class="flex items-end gap-[2px] h-3">
+                    <span class="wave-bar w-[2px] bg-red-200 rounded-full"></span>
+                    <span class="wave-bar w-[2px] bg-red-200 rounded-full"></span>
+                    <span class="wave-bar w-[2px] bg-red-200 rounded-full"></span>
+                    <span class="wave-bar w-[2px] bg-red-200 rounded-full"></span>
+                  </div>
+                </div>
+              </div>
+              <p class="text-[10px] text-red-100/85 mt-1">
+                已觸發手機震動與休息語音播報（註：分級震動節奏列為後續設計提案）。
+              </p>
+            </div>
+          </div>
+
+          <!-- 4. 提醒設定 (Alert Preferences) -->
+          <div class="glass-card-subtle rounded-2xl p-3 flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-stone-200">訓練提醒偏好</span>
+              <select id="alert-mode-select" class="bg-black/40 border border-white/15 rounded-lg px-2 py-1 text-[11px] text-[#E7D8C9] focus:outline-none">
+                <option value="full">完整警示（畫面 + 語音 + 震動）</option>
+                <option value="visual-voice">代償語音 + 疲勞震動（預設）</option>
+                <option value="vibrate-only">健身房靜音（僅畫面 + 震動）</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <label class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-black/25 border border-white/5 cursor-pointer">
+                <span class="text-[11px] text-stone-300">震動提醒</span>
+                <input type="checkbox" id="toggle-vibrate" checked class="accent-[#D4A373] w-4 h-4 rounded cursor-pointer" />
+              </label>
+              <label class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-black/25 border border-white/5 cursor-pointer">
+                <span class="text-[11px] text-stone-300">語音播報</span>
+                <input type="checkbox" id="toggle-voice" checked class="accent-[#D4A373] w-4 h-4 rounded cursor-pointer" />
+              </label>
+            </div>
+          </div>
+
+          <!-- 5. 主要操作按鈕 (Primary Actions) -->
+          <div class="grid grid-cols-5 gap-2.5 pt-1">
+            <button onclick="toggleTimer()" id="btn-pause-set"
+              class="col-span-3 py-3 px-4 rounded-2xl bg-gradient-to-r from-[#8C7362] to-[#B08968] text-stone-950 font-bold text-xs sm:text-sm shadow-lg shadow-black/40 active:scale-[0.98] transition flex items-center justify-center gap-1.5">
+              <svg id="pause-icon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                <rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>
+              </svg>
+              <span id="pause-btn-text">暫停本組</span>
+            </button>
+
+            <button onclick="openTipsModal()"
+              class="col-span-2 py-3 px-3 rounded-2xl glass-card text-[#E7D8C9] font-semibold text-xs border border-[#D4A373]/35 hover:bg-white/10 active:scale-[0.98] transition flex items-center justify-center gap-1">
+              <svg class="w-4 h-4 text-[#D4A373]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+              <span>動作提示</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ==================== TAB 2: 開練前校正 (Calibration) ==================== -->
+        <div id="tab-calibration" class="hidden space-y-3">
+          <div class="glass-card rounded-2xl p-4">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-[#D4A373]">情境步驟 1 · 貼片與連線確認</span>
+            <h2 class="text-base font-bold text-white mt-0.5">貼片黏貼位置指引</h2>
+            <p class="text-xs text-stone-300 mt-1">請先以酒精棉片清潔皮膚油脂，再依下圖貼上雙通道 sEMG 貼片：</p>
+
+            <!-- 簡潔 SVG 肌肉貼片示意圖 -->
+            <div class="my-3 p-3 rounded-xl bg-black/40 border border-white/10 flex items-center justify-around">
+              <svg class="w-32 h-32" viewBox="0 0 160 160" fill="none">
+                <!-- 人體上半身輪廓 -->
+                <path d="M45 35 C60 25, 100 25, 115 35 L138 55 L130 110 L115 110 L112 145 L48 145 L45 110 L30 110 L22 55 Z" fill="#26201C" stroke="#8C7362" stroke-width="2"/>
+                <!-- 胸大肌區域 CH1 -->
+                <path d="M52 58 Q68 54 78 65 L78 88 Q62 92 50 82 Z" fill="rgba(16, 185, 129, 0.25)" stroke="#10B981" stroke-width="1.5"/>
+                <circle cx="64" cy="73" r="5" fill="#10B981"/>
+                <text x="53" y="102" fill="#6EE7B7" font-size="9" font-weight="bold">CH1 胸大肌</text>
+                <!-- 右前三角肌區域 CH2 (畫面左側為使用者右側) -->
+                <ellipse cx="38" cy="56" rx="10" ry="13" transform="rotate(-18 38 56)" fill="rgba(212, 163, 115, 0.3)" stroke="#D4A373" stroke-width="1.5"/>
+                <circle cx="38" cy="56" r="4.5" fill="#D4A373"/>
+                <text x="12" y="38" fill="#E7D8C9" font-size="9" font-weight="bold">CH2 右前三角</text>
+              </svg>
+
+              <div class="space-y-2 text-[11px] max-w-[165px]">
+                <div class="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/25">
+                  <strong class="text-emerald-300 block">CH1 目標肌群</strong>
+                  <span class="text-stone-300">右胸大肌肌腹中央，沿肌纖維方向貼合。</span>
+                </div>
+                <div class="p-2 rounded-lg bg-[#D4A373]/10 border border-[#D4A373]/25">
+                  <strong class="text-[#D4A373] block">CH2 協同肌群</strong>
+                  <span class="text-stone-300">右前三角肌前束，避開鎖骨與關節轉折處。</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-4">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-[#D4A373]">情境步驟 2 · 個人化基準建立</span>
+            <h2 class="text-base font-bold text-white mt-0.5">5 秒最大自主收縮 (MVC) 校正</h2>
+            <p class="text-xs text-stone-300 mt-1 leading-relaxed">
+              因每位使用者肌力與皮下脂肪厚度不同，App 不採用死板固定門檻，而是透過開練前校正建立當次出力基準。
+            </p>
+
+            <div class="mt-3 p-3 rounded-xl bg-black/35 border border-white/10">
+              <div class="flex justify-between text-xs mb-1.5">
+                <span class="text-stone-300">校正進度</span>
+                <span id="cal-status-label" class="font-bold text-emerald-400">已完成 (基準 80% : 20%)</span>
+              </div>
+              <div class="h-2.5 w-full rounded-full bg-stone-800 overflow-hidden">
+                <div id="cal-progress-bar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 100%"></div>
+              </div>
+              <button onclick="runCalibrationDemo()" id="btn-run-cal"
+                class="mt-3 w-full py-2.5 rounded-xl bg-[#D4A373] text-stone-950 font-bold text-xs hover:bg-[#E2B68A] transition">
+                重新執行 5 秒基準校正
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== TAB 3: 訓練回顧 (Post-Workout Summary) ==================== -->
+        <div id="tab-summary" class="hidden space-y-3">
+          <div class="glass-card rounded-2xl p-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-[#D4A373]">情境步驟 6 · 訓練後分析</span>
+                <h2 class="text-base font-bold text-white mt-0.5">槓鈴臥推 · 4 組完整回顧</h2>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs font-bold">總達標率 75%</span>
+            </div>
+
+            <!-- 各組出力比例長條對比 -->
+            <div class="mt-3 pt-3 border-t border-white/10">
+              <div class="flex justify-between items-center mb-2">
+                <span class="text-xs font-semibold text-stone-200">各組肌群出力比例變化</span>
+                <div class="flex items-center gap-2 text-[10px]">
+                  <span class="flex items-center gap-1 text-emerald-400"><i class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></i>胸大肌</span>
+                  <span class="flex items-center gap-1 text-[#D4A373]"><i class="w-2 h-2 rounded-full bg-[#D4A373] inline-block"></i>右前三角</span>
+                </div>
+              </div>
+
+              <div class="space-y-2.5 text-xs">
+                <div>
+                  <div class="flex justify-between text-[11px] mb-1">
+                    <span class="text-stone-300">第 1 組 · 暖身</span>
+                    <span class="text-emerald-400 font-semibold">82% : 18%（穩定）</span>
+                  </div>
+                  <div class="h-2.5 w-full rounded-full bg-stone-800 flex overflow-hidden">
+                    <div class="bg-emerald-400 h-full" style="width: 82%"></div>
+                    <div class="bg-[#D4A373] h-full" style="width: 18%"></div>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-[11px] mb-1">
+                    <span class="text-stone-300">第 2 組 · 正式組</span>
+                    <span class="text-emerald-400 font-semibold">79% : 21%（穩定）</span>
+                  </div>
+                  <div class="h-2.5 w-full rounded-full bg-stone-800 flex overflow-hidden">
+                    <div class="bg-emerald-400 h-full" style="width: 79%"></div>
+                    <div class="bg-[#D4A373] h-full" style="width: 21%"></div>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-[11px] mb-1">
+                    <span class="text-amber-300 font-semibold">第 3 組 · 出現代償</span>
+                    <span class="text-amber-400 font-semibold">45% : 55%（右肩代償過多）</span>
+                  </div>
+                  <div class="h-2.5 w-full rounded-full bg-stone-800 flex overflow-hidden">
+                    <div class="bg-emerald-500/70 h-full" style="width: 45%"></div>
+                    <div class="bg-amber-500 h-full" style="width: 55%"></div>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-[11px] mb-1">
+                    <span class="text-red-300 font-semibold">第 4 組 · 疲勞警戒</span>
+                    <span class="text-red-400 font-semibold">疲勞達 84%（語音震動提醒休息）</span>
+                  </div>
+                  <div class="h-2.5 w-full rounded-full bg-stone-800 flex overflow-hidden">
+                    <div class="bg-emerald-500/70 h-full" style="width: 68%"></div>
+                    <div class="bg-[#D4A373] h-full" style="width: 32%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 疲勞累積曲線與 AI 建議摘要 -->
+          <div class="glass-card rounded-2xl p-4">
+            <h3 class="text-xs font-bold text-stone-100 mb-2">組間疲勞指數累積趨勢 (0–100%)</h3>
+            <div class="p-3 rounded-xl bg-black/35 border border-white/10">
+              <div class="flex items-end justify-between h-24 gap-3 pt-4 px-2 relative">
+                <!-- 80% 警戒虛線 -->
+                <div class="absolute left-0 right-0 top-[20%] border-t border-dashed border-red-500/70 flex justify-end">
+                  <span class="text-[9px] text-red-400 -mt-3.5 bg-black/60 px-1 rounded">80% 警戒線</span>
+                </div>
+
+                <div class="flex-1 flex flex-col items-center gap-1">
+                  <span class="text-[10px] text-stone-300">24%</span>
+                  <div class="w-full bg-emerald-400/80 rounded-t-md" style="height: 24%"></div>
+                  <span class="text-[10px] text-stone-400">G1</span>
+                </div>
+                <div class="flex-1 flex flex-col items-center gap-1">
+                  <span class="text-[10px] text-stone-300">45%</span>
+                  <div class="w-full bg-emerald-400/80 rounded-t-md" style="height: 45%"></div>
+                  <span class="text-[10px] text-stone-400">G2</span>
+                </div>
+                <div class="flex-1 flex flex-col items-center gap-1">
+                  <span class="text-[10px] text-amber-300">68%</span>
+                  <div class="w-full bg-amber-400/85 rounded-t-md" style="height: 68%"></div>
+                  <span class="text-[10px] text-stone-400">G3</span>
+                </div>
+                <div class="flex-1 flex flex-col items-center gap-1">
+                  <span class="text-[10px] text-red-400 font-bold">84%</span>
+                  <div class="w-full bg-red-500 rounded-t-md" style="height: 84%"></div>
+                  <span class="text-[10px] text-red-300 font-bold">G4</span>
+                </div>
+              </div>
+            </div>
+            <p class="text-[11px] text-stone-300 mt-2.5 leading-relaxed">
+              💡 <strong>AI 訓練總結：</strong>第 3 組後半段因疲勞累積導致右前三角肌代償上升（55%），建議下次訓練於第 3 組前加強沉肩與肩胛後收控制。
+            </p>
+          </div>
+        </div>
+
+        <!-- ==================== TAB 4: 技術與演算法規格 (Tech Specs) ==================== -->
+        <div id="tab-specs" class="hidden space-y-3">
+          <div class="glass-card rounded-2xl p-4">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-[#D4A373]">系統架構說明頁</span>
+            <h2 class="text-base font-bold text-white mt-0.5">sEMG 訊號處理與 AI 辨識流程</h2>
+            <p class="text-[11px] text-stone-400 mt-1">將硬體工程規格收納於此頁，確保訓練主畫面保持清晰高可讀性。</p>
+
+            <!-- 訊號流向圖 -->
+            <div class="mt-3 space-y-2 text-xs">
+              <div class="p-3 rounded-xl bg-black/35 border border-white/10">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-[#D4A373]">1. 硬體前端採集 (AFE + ADC)</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded bg-white/10 text-stone-300">雙通道表面肌電</span>
+                </div>
+                <p class="text-[11px] text-stone-300 mt-1 leading-relaxed">
+                  貼片擷取微伏級（µV）肌電訊號 → <strong>AFE 類比前端</strong>進行儀表放大與 20–450 Hz 帶通濾波（濾除運動偽影與高頻雜訊）→ <strong>ADC 數位化</strong>（取樣率 ≥ 1000 Hz）。
+                </p>
+              </div>
+
+              <div class="p-3 rounded-xl bg-black/35 border border-white/10">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-[#D4A373]">2. MCU 封包與 BLE 無線傳輸</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded bg-white/10 text-stone-300">低功耗藍牙</span>
+                </div>
+                <p class="text-[11px] text-stone-300 mt-1 leading-relaxed">
+                  MCU 整理雙通道時間序列封包，透過 <strong>BLE</strong> 即時串流至手機 App；若封包遺失或阻抗異常即觸發斷線警示。
+                </p>
+              </div>
+
+              <div class="p-3 rounded-xl bg-black/35 border border-white/10">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-amber-400">3. 肌肉代償辨識演算法</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-300">SVM / 隨機森林</span>
+                </div>
+                <p class="text-[11px] text-stone-300 mt-1 leading-relaxed">
+                  以滑動時間窗計算 <strong>RMS（均方根）</strong>與 <strong>iEMG（積分肌電）</strong>，比對目標肌群與協同肌群相對校正基準的出力比例，由 <strong>SVM／隨機森林</strong>分類器判別代償肌群。
+                </p>
+              </div>
+
+              <div class="p-3 rounded-xl bg-black/35 border border-white/10">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-red-400">4. 局部疲勞指數估測</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded bg-red-500/15 text-red-300">80% 警戒門檻</span>
+                </div>
+                <p class="text-[11px] text-stone-300 mt-1 leading-relaxed">
+                  結合時域 <strong>RMS 振幅上升</strong>（運動單元徵召增加）與頻域 <strong>MDF 中位頻率下降</strong>（動作電位傳導變慢），融合換算 0–100% 疲勞指數。
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 底部導覽列 (Bottom Navigation) -->
+      <div class="absolute bottom-0 inset-x-0 bg-[#14110F]/95 backdrop-blur-xl border-t border-white/10 px-3 pt-2 pb-5 z-20">
+        <div class="grid grid-cols-4 gap-1">
+          <button onclick="switchTab('training')" id="nav-training" class="nav-btn flex flex-col items-center gap-1 py-1 text-[#D4A373]">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/>
+            </svg>
+            <span class="text-[10px] font-bold">訓練監控</span>
+          </button>
+
+          <button onclick="switchTab('calibration')" id="nav-calibration" class="nav-btn flex flex-col items-center gap-1 py-1 text-stone-400 hover:text-stone-200">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75"/>
+            </svg>
+            <span class="text-[10px] font-medium">開練校正</span>
+          </button>
+
+          <button onclick="switchTab('summary')" id="nav-summary" class="nav-btn flex flex-col items-center gap-1 py-1 text-stone-400 hover:text-stone-200">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/>
+            </svg>
+            <span class="text-[10px] font-medium">訓練回顧</span>
+          </button>
+
+          <button onclick="switchTab('specs')" id="nav-specs" class="nav-btn flex flex-col items-center gap-1 py-1 text-stone-400 hover:text-stone-200">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 3v1.5M4.5 8.25H3m18 0h-1.5M4.5 12H3m18 0h-1.5m-15 3.75H3m18 0h-1.5M8.25 19.5V21M12 3v1.5m0 15V21m3.75-18v1.5m0 15V21m-9-1.5h10.5a2.25 2.25 0 002.25-2.25V6.75a2.25 2.25 0 00-2.25-2.25H6.75A2.25 2.25 0 004.5 6.75v10.5a2.25 2.25 0 002.25 2.25z"/>
+            </svg>
+            <span class="text-[10px] font-medium">技術規格</span>
+          </button>
+        </div>
+
+        <!-- iPhone 底部 Home 指示條 -->
+        <div class="w-32 h-1 bg-white/30 rounded-full mx-auto mt-2"></div>
+      </div>
+
+      <!-- 動作提示與姿勢調整彈窗 (Modal) -->
+      <div id="tips-modal" class="hidden absolute inset-0 bg-black/75 backdrop-blur-md z-30 flex items-end justify-center p-4">
+        <div class="glass-card w-full rounded-3xl p-4 border border-[#D4A373]/40 space-y-3 mb-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-[#E7D8C9]">槓鈴臥推 · 防代償姿勢要點</h3>
+            <button onclick="closeTipsModal()" class="p-1.5 rounded-full bg-white/10 text-stone-300 hover:text-white">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+          <ul class="space-y-2 text-xs text-stone-200 leading-relaxed">
+            <li class="p-2.5 rounded-xl bg-black/35 border border-white/10">
+              <strong class="text-[#D4A373] block mb-0.5">1. 沉肩並微收肩胛骨</strong>
+              避免推起時右側肩膀向前聳起（圓肩），減少前三角肌過度代償。
+            </li>
+            <li class="p-2.5 rounded-xl bg-black/35 border border-white/10">
+              <strong class="text-[#D4A373] block mb-0.5">2. 調整槓鈴落點與重心</strong>
+              下放時將槓鈴落點對準乳頭連線（下胸位置），手肘與軀幹呈約 45°–60° 夾角。
+            </li>
+            <li class="p-2.5 rounded-xl bg-black/35 border border-white/10">
+              <strong class="text-emerald-400 block mb-0.5">3. 觀察雙通道比例回饋</strong>
+              調整姿勢後，確認胸大肌出力回升至個人校正基準區間。
+            </li>
+          </ul>
+          <button onclick="closeTipsModal()" class="w-full py-2.5 rounded-xl bg-[#D4A373] text-stone-950 font-bold text-xs">
+            我瞭解了，返回訓練
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // 狀態管理
+    let currentScenario = 'normal';
+    let timerSeconds = 42;
+    let isTimerRunning = true;
+    let wavePhase = 0;
+
+    // 情境資料定義
+    const scenarios = {
+      normal: {
+        pec: 80,
+        deltoid: 20,
+        fatigue: 42,
+        rms: '+12% 平穩',
+        mdf: '-4% 正常',
+        bleConnected: true,
+        diColor: 'bg-emerald-400',
+        diText: 'sEMG 雙通道監控中',
+        compState: 'normal',
+        compBadge: 'AI 動作分類 · 正常',
+        compTitle: '發力穩定，符合個人校正基準',
+        compAdvice: '目前胸大肌主導發力良好，維持肩胛骨穩定下沉即可。'
+      },
+      compensation: {
+        pec: 45,
+        deltoid: 55,
+        fatigue: 64,
+        rms: '+28% 協同過載',
+        mdf: '-9% 輕度疲勞',
+        bleConnected: true,
+        diColor: 'bg-amber-400',
+        diText: 'AI 偵測：右肩代償過多',
+        compState: 'warning',
+        compBadge: 'AI 判定 · 右肩代償過多',
+        compTitle: '右前三角肌出力異常升至 55%',
+        compAdvice: '建議：微收右側肩胛骨、保持沉肩，並將推舉重心略微下移至下胸發力。'
+      },
+      fatigue: {
+        pec: 68,
+        deltoid: 32,
+        fatigue: 84,
+        rms: '+54% 顯著上升',
+        mdf: '-22% 明顯下降',
+        bleConnected: true,
+        diColor: 'bg-red-500',
+        diText: '達 80% 警戒 · 震動語音啟動',
+        compState: 'fatigue',
+        compBadge: '疲勞警戒 · 建議結束本組',
+        compTitle: '肌肉疲勞已達 84%（超過 80% 警戒線）',
+        compAdvice: '為避免力竭代償與拉傷風險，請立即掛槓停止本組並休息 90 秒。'
+      },
+      disconnected: {
+        pec: 0,
+        deltoid: 0,
+        fatigue: 42,
+        rms: '-- 無訊號 --',
+        mdf: '-- 無訊號 --',
+        bleConnected: false,
+        diColor: 'bg-red-500',
+        diText: 'BLE 貼片訊號中斷',
+        compState: 'disconnected',
+        compBadge: '訊號中斷 · 暫停分類',
+        compTitle: '等待貼片重新連線...',
+        compAdvice: '請確認貼片是否緊貼皮膚，或重新開啟藍牙配對。'
+      }
+    };
+
+    // 切換情境狀態
+    function setScenario(key) {
+      currentScenario = key;
+      const data = scenarios[key];
+
+      // 更新上方模擬器按鈕樣式
+      document.querySelectorAll('.scen-btn').forEach(btn => {
+        btn.className = 'scen-btn px-3 py-2 rounded-xl text-xs font-semibold transition-all border text-left flex flex-col gap-0.5 bg-white/5 border-white/10 text-stone-300 hover:bg-white/10';
+      });
+      const activeBtn = document.getElementById(`btn-scen-${key}`);
+      if (activeBtn) {
+        const activeStyles = {
+          normal: 'bg-emerald-500/20 border-emerald-400/70 text-emerald-200',
+          compensation: 'bg-amber-500/20 border-amber-400/70 text-amber-200',
+          fatigue: 'bg-red-500/20 border-red-400/70 text-red-200',
+          disconnected: 'bg-stone-500/30 border-red-400/60 text-red-200'
+        };
+        activeBtn.className = `scen-btn px-3 py-2 rounded-xl text-xs font-semibold transition-all border text-left flex flex-col gap-0.5 ${activeStyles[key]}`;
+      }
+
+      // 切換回訓練主畫面以便觀察變化
+      switchTab('training');
+
+      // 更新動態島
+      document.getElementById('di-dot').className = `w-2 h-2 rounded-full ${data.diColor}`;
+      document.getElementById('di-text').textContent = data.diText;
+
+      // 更新 BLE 連線狀態與斷線橫幅
+      const bleBadge = document.getElementById('ble-badge');
+      const bleText = document.getElementById('ble-status-text');
+      const channelQuality = document.getElementById('channel-quality');
+      const disconnectBanner = document.getElementById('disconnect-banner');
+
+      if (data.bleConnected) {
+        bleBadge.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[11px] font-medium transition-all active:scale-95';
+        bleText.textContent = 'BLE 已連線';
+        channelQuality.textContent = 'CH1 胸 · CH2 右肩 正常';
+        channelQuality.className = 'text-xs font-semibold text-emerald-400';
+        disconnectBanner.classList.add('hidden');
+      } else {
+        bleBadge.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-red-500/20 border border-red-500/60 text-red-300 text-[11px] font-bold transition-all active:scale-95';
+        bleText.textContent = '訊號中斷';
+        channelQuality.textContent = '請檢查貼片或藍牙連線';
+        channelQuality.className = 'text-xs font-semibold text-red-400';
+        disconnectBanner.classList.remove('hidden');
+      }
+
+      // 更新肌群出力數值與比例條
+      document.getElementById('pec-value').innerHTML = data.bleConnected ? `${data.pec}<span class="text-xs font-semibold ml-0.5">%</span>` : `--`;
+      document.getElementById('deltoid-value').innerHTML = data.bleConnected ? `${data.deltoid}<span class="text-xs font-semibold ml-0.5">%</span>` : `--`;
+      document.getElementById('bar-pec').style.width = `${data.pec}%`;
+      document.getElementById('bar-deltoid').style.width = `${data.deltoid}%`;
+
+      const cardPec = document.getElementById('card-pectoralis');
+      const cardDeltoid = document.getElementById('card-deltoid');
+      const pecDelta = document.getElementById('pec-delta');
+      const deltoidDelta = document.getElementById('deltoid-delta');
+      const deltoidValEl = document.getElementById('deltoid-value');
+
+      if (key === 'compensation') {
+        cardPec.className = 'rounded-xl p-2.5 bg-black/30 border border-white/10 transition-all';
+        pecDelta.textContent = '下降 35%';
+        pecDelta.className = 'text-[10px] text-stone-400 font-semibold';
+
+        cardDeltoid.className = 'rounded-xl p-2.5 bg-amber-500/15 border border-amber-400/70 transition-all';
+        deltoidDelta.textContent = '代償過高 ↑';
+        deltoidDelta.className = 'text-[10px] text-amber-300 font-bold';
+        deltoidValEl.className = 'text-2xl font-extrabold text-amber-400 tracking-tight';
+      } else {
+        cardPec.className = 'rounded-xl p-2.5 bg-black/30 border border-emerald-500/30 transition-all';
+        pecDelta.textContent = data.bleConnected ? '符合基準' : '離線';
+        pecDelta.className = 'text-[10px] text-emerald-300 font-semibold';
+
+        cardDeltoid.className = 'rounded-xl p-2.5 bg-black/30 border border-white/10 transition-all';
+        deltoidDelta.textContent = data.bleConnected ? '正常輔助' : '離線';
+        deltoidDelta.className = 'text-[10px] text-stone-300 font-semibold';
+        deltoidValEl.className = 'text-2xl font-extrabold text-[#D4A373] tracking-tight';
+      }
+
+      // 更新 AI 代償卡片樣式
+      const compCard = document.getElementById('compensation-card');
+      const compIconBox = document.getElementById('comp-icon-box');
+      const compBadge = document.getElementById('comp-badge');
+      document.getElementById('comp-title').textContent = data.compTitle;
+      document.getElementById('comp-advice').textContent = data.compAdvice;
+
+      compCard.classList.remove('animate-amber-glow');
+      if (key === 'compensation') {
+        compCard.className = 'glass-card rounded-2xl p-3.5 bg-amber-950/40 border border-amber-400/80 animate-amber-glow transition-all duration-300';
+        compIconBox.className = 'p-2 rounded-xl bg-amber-500/25 text-amber-300 shrink-0';
+        compBadge.className = 'text-[10px] font-bold uppercase tracking-wider text-amber-300';
+      } else if (key === 'fatigue') {
+        compCard.className = 'glass-card rounded-2xl p-3.5 border border-red-500/40 transition-all duration-300';
+        compIconBox.className = 'p-2 rounded-xl bg-red-500/20 text-red-400 shrink-0';
+        compBadge.className = 'text-[10px] font-bold uppercase tracking-wider text-red-400';
+      } else {
+        compCard.className = 'glass-card rounded-2xl p-3.5 border border-emerald-500/30 transition-all duration-300';
+        compIconBox.className = 'p-2 rounded-xl bg-emerald-500/15 text-emerald-400 shrink-0';
+        compBadge.className = 'text-[10px] font-bold uppercase tracking-wider text-emerald-400';
+      }
+      compBadge.textContent = data.compBadge;
+
+      // 更新疲勞指數區
+      const fatigueValEl = document.getElementById('fatigue-value');
+      const fatigueBar = document.getElementById('fatigue-bar');
+      const fatigueCard = document.getElementById('fatigue-card');
+      const fatigueAlertBox = document.getElementById('fatigue-alert-box');
+      const phoneFrame = document.getElementById('phone-frame');
+
+      fatigueValEl.innerHTML = `${data.fatigue}<span class="text-xs font-semibold ml-0.5">%</span>`;
+      fatigueBar.style.width = `${data.fatigue}%`;
+      document.getElementById('rms-trend').textContent = data.rms;
+      document.getElementById('mdf-trend').textContent = data.mdf;
+
+      fatigueCard.classList.remove('animate-danger-glow');
+      phoneFrame.classList.remove('animate-vibrate');
+
+      if (data.fatigue >= 80) {
+        fatigueValEl.className = 'text-2xl font-extrabold text-red-400';
+        fatigueBar.className = 'h-full rounded-full bg-gradient-to-r from-amber-500 to-red-500 transition-all duration-500';
+        fatigueCard.className = 'glass-card rounded-2xl p-3.5 bg-red-950/35 border border-red-500/80 animate-danger-glow transition-all duration-300';
+        fatigueAlertBox.classList.remove('hidden');
+        document.getElementById('rms-trend').className = 'text-red-400 font-bold';
+        document.getElementById('mdf-trend').className = 'text-red-400 font-bold';
+
+        // 若開啟震動提醒，觸發短暫手機微震視覺回饋
+        if (document.getElementById('toggle-vibrate').checked) {
+          phoneFrame.classList.add('animate-vibrate');
+          setTimeout(() => phoneFrame.classList.remove('animate-vibrate'), 1400);
+        }
+      } else {
+        fatigueValEl.className = 'text-2xl font-extrabold text-emerald-400';
+        fatigueBar.className = 'h-full rounded-full bg-gradient-to-r from-emerald-500 via-[#D4A373] to-amber-500 transition-all duration-500';
+        fatigueCard.className = 'glass-card rounded-2xl p-3.5 transition-all duration-300';
+        fatigueAlertBox.classList.add('hidden');
+        document.getElementById('rms-trend').className = 'text-emerald-400';
+        document.getElementById('mdf-trend').className = 'text-emerald-400';
+      }
+    }
+
+    // 切換 BLE 連線演示
+    function toggleConnectionDemo() {
+      if (currentScenario === 'disconnected') {
+        setScenario('normal');
+      } else {
+        setScenario('disconnected');
+      }
+    }
+
+    // 底部導覽列切換
+    function switchTab(tabName) {
+      ['training', 'calibration', 'summary', 'specs'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.add('hidden');
+        const navBtn = document.getElementById(`nav-${t}`);
+        navBtn.classList.remove('text-[#D4A373]', 'font-bold');
+        navBtn.classList.add('text-stone-400');
+      });
+
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+      const activeNav = document.getElementById(`nav-${tabName}`);
+      activeNav.classList.remove('text-stone-400');
+      activeNav.classList.add('text-[#D4A373]', 'font-bold');
+    }
+
+    // 動作提示彈窗控制
+    function openTipsModal() {
+      document.getElementById('tips-modal').classList.remove('hidden');
+    }
+    function closeTipsModal() {
+      document.getElementById('tips-modal').classList.add('hidden');
+    }
+
+    // 計時器控制
+    function toggleTimer() {
+      isTimerRunning = !isTimerRunning;
+      const btnText = document.getElementById('pause-btn-text');
+      btnText.textContent = isTimerRunning ? '暫停本組' : '繼續訓練';
+    }
+
+    setInterval(() => {
+      if (isTimerRunning && currentScenario !== 'disconnected') {
+        timerSeconds++;
+        const mins = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+        const secs = String(timerSeconds % 60).padStart(2, '0');
+        document.getElementById('workout-timer').textContent = `${mins}:${secs}`;
+      }
+    }, 1000);
+
+    // 5 秒 MVC 基準校正模擬
+    function runCalibrationDemo() {
+      const bar = document.getElementById('cal-progress-bar');
+      const label = document.getElementById('cal-status-label');
+      const btn = document.getElementById('btn-run-cal');
+      let progress = 0;
+      btn.disabled = true;
+      btn.textContent = '請用力推舉並維持 5 秒...';
+      label.className = 'font-bold text-amber-400';
+
+      const interval = setInterval(() => {
+        progress += 20;
+        bar.style.width = `${progress}%`;
+        label.textContent = `採集中... ${progress}%`;
+        if (progress >= 100) {
+          clearInterval(interval);
+          label.textContent = '已完成 (個人基準 80% : 20%)';
+          label.className = 'font-bold text-emerald-400';
+          btn.disabled = false;
+          btn.textContent = '重新執行 5 秒基準校正';
+        }
+      }, 450);
+    }
+
+    // 即時 sEMG 波形動態繪製
+    function drawEmgWave() {
+      const canvas = document.getElementById('emg-wave-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const rect = canvas.getBoundingClientRect();
+      if (canvas.width !== rect.width || canvas.height !== rect.height) {
+        canvas.width = rect.width;
+        canvas.height = rect.height;
+      }
+
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      if (currentScenario === 'disconnected') {
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.5)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, h / 2);
+        ctx.lineTo(w, h / 2);
+        ctx.stroke();
+        requestAnimationFrame(drawEmgWave);
+        return;
+      }
+
+      wavePhase += 0.14;
+      const ampScale = currentScenario === 'fatigue' ? 0.85 : 0.55;
+
+      // 繪製胸大肌波形 (翡翠綠)
+      ctx.strokeStyle = '#10B981';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let x = 0; x < w; x++) {
+        const noise = Math.sin(x * 0.35 + wavePhase) * Math.cos(x * 0.12 - wavePhase * 0.7);
+        const y = h / 2 + noise * (h * 0.38 * ampScale);
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // 繪製右前三角肌波形 (暖金 / 代償時轉琥珀橘)
+      ctx.strokeStyle = currentScenario === 'compensation' ? '#F59E0B' : '#D4A373';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      const deltoidAmp = currentScenario === 'compensation' ? 0.78 : 0.25;
+      for (let x = 0; x < w; x++) {
+        const noise = Math.sin(x * 0.42 - wavePhase * 1.2) * Math.sin(x * 0.09 + wavePhase);
+        const y = h / 2 + noise * (h * 0.38 * deltoidAmp);
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      requestAnimationFrame(drawEmgWave);
+    }
+
+    window.onload = function () {
+      drawEmgWave();
+    };
+  </script>
+</body>
+</html>
